@@ -1,5 +1,26 @@
 import { SITE_ORIGIN } from "@/lib/site";
 
+/** WiFi QR fields treat \ ; , : and " as special, so they must be backslash-escaped. */
+function escapeWifi(value: string): string {
+  return value.replace(/([\\;,:"])/g, "\\$1");
+}
+
+/** Escape an iCalendar text value (RFC 5545). */
+function escapeICalText(value: string): string {
+  return value
+    .replace(/([\\;,])/g, "\\$1")
+    .replace(/\r\n|\r|\n/g, "\\n");
+}
+
+/**
+ * "2025-06-01T18:30" -> "20250601T183000". No "Z" suffix: the time is the event's
+ * local time, so calendars show exactly what was entered.
+ */
+function formatICalDateTime(value: string): string {
+  const digits = value.replace(/[-:]/g, "");
+  return digits.length === 13 ? `${digits}00` : digits.substring(0, 15);
+}
+
 export function formatQRData(type: string, values: any): string {
   if (!values) return SITE_ORIGIN;
 
@@ -8,8 +29,8 @@ export function formatQRData(type: string, values: any): string {
       return values.url || SITE_ORIGIN;
       
     case 'wifi':
-      const ssid = values.ssid || "";
-      const password = values.password || "";
+      const ssid = escapeWifi(values.ssid || "");
+      const password = escapeWifi(values.password || "");
       const security = values.security || "WPA";
       const hidden = values.hidden ? "true" : "false";
       return `WIFI:T:${security};S:${ssid};P:${password};H:${hidden};;`;
@@ -51,17 +72,18 @@ END:VCARD`;
       return `geo:${values.latitude || "0"},${values.longitude || "0"}`;
       
     case 'event':
-      const formatDT = (dateStr: string) => {
-        if (!dateStr) return "";
-        return dateStr.replace(/[-:]/g, "").substring(0, 15) + "Z";
-      };
-      return `BEGIN:VEVENT
-SUMMARY:${values.eventName || ""}
-DTSTART:${formatDT(values.startDate)}
-DTEND:${formatDT(values.endDate)}
-LOCATION:${values.location || ""}
-DESCRIPTION:${values.description || ""}
-END:VEVENT`;
+      // Leave out empty fields: a blank DTSTART or DTEND makes the whole event invalid.
+      return [
+        "BEGIN:VEVENT",
+        `SUMMARY:${escapeICalText(values.eventName || "")}`,
+        values.startDate && `DTSTART:${formatICalDateTime(values.startDate)}`,
+        values.endDate && `DTEND:${formatICalDateTime(values.endDate)}`,
+        values.location && `LOCATION:${escapeICalText(values.location)}`,
+        values.description && `DESCRIPTION:${escapeICalText(values.description)}`,
+        "END:VEVENT",
+      ]
+        .filter(Boolean)
+        .join("\n");
       
     default:
       return SITE_ORIGIN;
