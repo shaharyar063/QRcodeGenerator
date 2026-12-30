@@ -1,174 +1,238 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { useRoute } from "wouter";
-import { TypeSelector } from "./TypeSelector";
-import { QRForm } from "./QRForm";
-import { QRCustomizer } from "./QRCustomizer";
-import { QRPreview } from "./QRPreview";
-import { QRCodeDisplay } from "./QRCodeDisplay";
-import { formatQRData } from "@/lib/qr-utils";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Download, TriangleAlert } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { getQrTypeIdFromSlug, qrTypes } from "@/data/qr-types";
-import {
-  DEFAULT_QR_SETTINGS,
-  type QRSettings,
-} from "@/data/qr-design-presets";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { useQRCode } from "@/hooks/useQRCode";
+import { DEFAULT_QR_SETTINGS, type QRSettings } from "@/data/qr-design-presets";
+import { qrTypeFormConfig, type QRFormData } from "@/data/qr-form-config";
+import { qrTypes } from "@/data/qr-types";
+import { buildQrOptions, getContrastWarning, isTooLong, scaleQrMargin } from "@/lib/qr-render";
+import { formatQRData } from "@/lib/qr-utils";
+import { SITE_ORIGIN } from "@/lib/site";
+import { cn } from "@/lib/utils";
+import { QRCodeDisplay } from "./QRCodeDisplay";
+import { QRDesignPanel } from "./QRDesignPanel";
+import { fieldId, QRForm } from "./QRForm";
+import { TypeSelector } from "./TypeSelector";
 
-interface QRGeneratorProps {
-  initialType?: string;
-  variant?: "default" | "hero";
+type Format = "png" | "svg" | "jpeg";
+
+const FORMATS: { value: Format; label: string }[] = [
+  { value: "png", label: "PNG" },
+  { value: "svg", label: "SVG" },
+  { value: "jpeg", label: "JPEG" },
+];
+const SIZES = [512, 1024, 2000];
+
+function Step({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="border-t p-4 first:border-t-0 sm:p-6">
+      <h2 className="mb-3 text-lg font-bold">{title}</h2>
+      {children}
+    </section>
+  );
 }
 
-const DEFAULT_DOWNLOAD_SIZE = 1024;
+function Choice<T extends string | number>({
+  legend,
+  options,
+  value,
+  onChange,
+}: {
+  legend: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-sm font-semibold">{legend}</legend>
+      <div className="grid grid-cols-3 gap-1 rounded-lg border bg-background p-1">
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={option.value === value}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              "min-h-10 rounded-md text-sm font-semibold transition-colors",
+              option.value === value ? "bg-foreground text-background" : "hover:bg-secondary",
+            )}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
-export function QRGenerator({ initialType, variant = "hero" }: QRGeneratorProps) {
-  const [match, params] = useRoute("/qr-code-generator/:type");
-  const routeTypeId = match && params?.type ? getQrTypeIdFromSlug(params.type) : undefined;
+/** Tracks whether an element is on screen, for the mobile download bar. */
+function useOnScreen<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [onScreen, setOnScreen] = useState(false);
+  useEffect(() => {
+    if (!ref.current) return;
+    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting));
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, onScreen };
+}
 
+interface QRGeneratorProps {
+  /** Lock to this type, with the type buttons opening each type's own page. */
+  type?: string;
+}
+
+export function QRGenerator({ type }: QRGeneratorProps) {
   const [savedType, setSavedType] = useLocalStorage("qr-last-type", "url");
-  const [savedSettings, setSavedSettings] = useLocalStorage<QRSettings>(
-    "qr-settings",
-    DEFAULT_QR_SETTINGS,
-  );
-  const [downloadSize, setDownloadSize] = useState(DEFAULT_DOWNLOAD_SIZE);
-  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [savedSettings, setSettings] = useLocalStorage<QRSettings>("qr-settings", DEFAULT_QR_SETTINGS);
+  const [formByType, setFormByType] = useState<Record<string, QRFormData>>({});
+  const [triedDownload, setTriedDownload] = useState(false);
+  const [format, setFormat] = useState<Format>("png");
+  const [size, setSize] = useState(1024);
 
-  const [activeType, setActiveType] = useState(initialType || savedType);
-  const [formData, setFormData] = useState<Record<string, unknown>>({});
-  const [debouncedFormData, setDebouncedFormData] = useState<Record<string, unknown>>({});
+  const settings = useMemo(() => ({ ...DEFAULT_QR_SETTINGS, ...savedSettings }), [savedSettings]);
+  const activeType = type ?? (qrTypes.some((item) => item.id === savedType) ? savedType : "url");
+  const formData = formByType[activeType] ?? {};
 
-  const resolvedType = routeTypeId ?? activeType;
-  const isHero = variant === "hero";
+  useEffect(() => setTriedDownload(false), [activeType]);
 
+  const problem = qrTypeFormConfig[activeType].check(formData);
+  const content = problem ? "" : formatQRData(activeType, formData);
+  const tooLong = isTooLong(content);
+  const isReady = !problem && !tooLong;
+  const contrastWarning = getContrastWarning(settings);
+
+  // Redraw shortly after typing stops, so typing stays smooth on slower phones.
+  const shown = isReady ? content : SITE_ORIGIN;
+  const [preview, setPreview] = useState(shown);
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedFormData(formData), 150);
+    const timer = setTimeout(() => setPreview(shown), 120);
     return () => clearTimeout(timer);
-  }, [formData]);
+  }, [shown]);
 
-  useEffect(() => {
-    if (initialType && initialType !== activeType) setActiveType(initialType);
-  }, [initialType, activeType]);
+  const { ref: canvasRef, download } = useQRCode(
+    useMemo(() => buildQrOptions(preview, settings, 640), [preview, settings]),
+  );
 
-  useEffect(() => {
-    if (routeTypeId) setActiveType(routeTypeId);
-  }, [routeTypeId]);
+  const { ref: studioRef, onScreen: studioOnScreen } = useOnScreen<HTMLDivElement>();
+  const { ref: previewRef, onScreen: previewOnScreen } = useOnScreen<HTMLDivElement>();
+  const showBar = studioOnScreen && !previewOnScreen;
 
-  useEffect(() => {
-    if (qrTypes.some((type) => type.id === resolvedType)) {
-      setSavedType(resolvedType);
+  const handleDownload = () => {
+    setTriedDownload(true);
+    if (problem) {
+      const input = document.getElementById(fieldId(problem.field));
+      input?.scrollIntoView({ block: "center" });
+      input?.focus({ preventScroll: true });
+      return;
     }
-  }, [resolvedType, setSavedType]);
-
-  const qrDataString = useMemo(
-    () => formatQRData(resolvedType, debouncedFormData),
-    [resolvedType, debouncedFormData],
-  );
-
-  const handleSettingsChange = useCallback(
-    (next: QRSettings) => {
-      setSavedSettings(next);
-    },
-    [setSavedSettings],
-  );
-
-  const customizeSheet = (
-    <Sheet open={customizeOpen} onOpenChange={setCustomizeOpen}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-3xl lg:max-w-4xl overflow-y-auto p-0 sm:p-6"
-      >
-        <SheetHeader className="px-4 pt-6 sm:px-0 sm:pt-0">
-          <SheetTitle>Customize design</SheetTitle>
-        </SheetHeader>
-
-        <div className="customize_modal_body flex flex-col sm:flex-row gap-0 sm:gap-6 mt-4 pb-8">
-          <div className="customize_options flex-1 min-w-0 px-4 sm:px-0 order-2 sm:order-1">
-            <QRCustomizer
-              settings={savedSettings}
-              onChange={handleSettingsChange}
-              variant="panel"
-            />
-          </div>
-
-          <div className="customize_preview shrink-0 flex flex-col items-center px-4 py-5 sm:py-0 sm:px-5 sm:border-l border-border/80 bg-muted/20 sm:bg-transparent order-1 sm:order-2 sm:w-[240px]">
-            <p className="text-xs font-medium text-muted-foreground mb-3 self-start sm:self-center">
-              Preview
-            </p>
-            <div
-              id="generated-qr-code-img-customize"
-              className="preview_wrapper_customize flex items-center justify-center w-full"
-            >
-              <QRCodeDisplay
-                data={qrDataString}
-                settings={savedSettings}
-                size={200}
-                className="mx-auto"
-              />
-            </div>
-          </div>
-        </div>
-      </SheetContent>
-    </Sheet>
-  );
-
-  if (isHero) {
-    return (
-      <>
-        <div className="widget_container w-full max-w-4xl mx-auto bg-card rounded-2xl border border-border/80 shadow-lg overflow-hidden">
-          <TypeSelector activeType={resolvedType} variant="hero" />
-
-          <div className="flex flex-col-reverse lg:flex-row lg:items-stretch">
-            <div className="flex-1 min-w-0 p-4 sm:p-5 lg:p-6">
-              <QRForm
-                type={resolvedType}
-                data={formData}
-                onChange={setFormData}
-                variant="hero"
-              />
-            </div>
-
-            <div className="w-full lg:w-[min(100%,320px)] xl:w-[340px] shrink-0 p-4 sm:p-5 lg:p-6 bg-muted/30 border-b lg:border-b-0 lg:border-l border-border/80 flex flex-col items-center justify-center">
-              <QRPreview
-                data={qrDataString}
-                settings={savedSettings}
-                variant="hero"
-                downloadSize={downloadSize}
-                onDownloadSizeChange={setDownloadSize}
-                onCustomize={() => setCustomizeOpen(true)}
-              />
-            </div>
-          </div>
-        </div>
-        {customizeSheet}
-      </>
+    if (tooLong) return;
+    const exportSize = format === "svg" ? 1024 : size;
+    download(
+      format,
+      exportSize,
+      { ...buildQrOptions(content, settings, exportSize), margin: scaleQrMargin(settings.margin ?? 10, exportSize) },
+      `${activeType}-qr-code`,
     );
-  }
+  };
 
   return (
-    <div className="w-full max-w-5xl mx-auto bg-card rounded-2xl border shadow-sm overflow-hidden">
-      <div className="flex flex-col lg:flex-row">
-        <div className="flex-1 border-b lg:border-b-0 lg:border-r p-5 md:p-7 space-y-5">
-          <div>
-            <label className="block text-sm font-semibold text-foreground mb-2">
-              QR Code Type
-            </label>
-            <TypeSelector activeType={resolvedType} />
-          </div>
-          <QRForm type={resolvedType} data={formData} onChange={setFormData} />
-          <QRCustomizer settings={savedSettings} onChange={handleSettingsChange} />
+    <div ref={studioRef} className="overflow-clip rounded-2xl border bg-card text-left shadow-[0_12px_40px_-12px_hsl(224_85%_20%/0.18)]">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0">
+          <Step title="Choose a type">
+            <TypeSelector activeType={activeType} onSelect={type ? undefined : setSavedType} />
+          </Step>
+          <Step title="Add your details">
+            <QRForm
+              key={activeType}
+              type={activeType}
+              data={formData}
+              onChange={(next) => setFormByType((all) => ({ ...all, [activeType]: next }))}
+              problem={triedDownload ? problem : null}
+            />
+          </Step>
+          <Step title="Style your code">
+            <QRDesignPanel settings={settings} onChange={setSettings} />
+          </Step>
         </div>
-        <div className="w-full lg:w-[360px] xl:w-[400px] p-5 md:p-7 bg-muted/20 flex flex-col items-center">
-          <QRPreview
-            data={qrDataString}
-            settings={savedSettings}
-            downloadSize={downloadSize}
-            onDownloadSizeChange={setDownloadSize}
-          />
+
+        <div className="border-t bg-muted p-4 sm:p-6 lg:border-t-0 lg:border-l">
+          <div className="mx-auto max-w-sm space-y-4 lg:sticky lg:top-24">
+            <div ref={previewRef}>
+              <div
+                className="relative overflow-hidden rounded-xl border bg-white"
+                role="img"
+                aria-label={isReady ? "Your QR code" : "Sample QR code"}
+              >
+                <div
+                  ref={canvasRef}
+                  data-testid="qr-preview"
+                  className={cn("qr-canvas aspect-square w-full transition-opacity", !isReady && "opacity-15")}
+                />
+                {!isReady && (
+                  <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-lg font-bold">
+                    {tooLong ? "That's too much for one QR code. Shorten your text." : "Add your details and your QR code appears here"}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {contrastWarning && (
+              <p role="status" className="flex gap-2 rounded-lg bg-[#fff3d6] p-3 text-sm font-medium text-[#5c3b00]">
+                <TriangleAlert className="h-5 w-5 shrink-0" aria-hidden />
+                {contrastWarning}
+              </p>
+            )}
+
+            <Choice<Format> legend="File type" options={FORMATS} value={format} onChange={setFormat} />
+            {format === "svg" ? (
+              <p className="text-sm text-muted-foreground">SVG stays sharp at any size. Best for printing.</p>
+            ) : (
+              <Choice<number>
+                legend="Size in pixels"
+                options={SIZES.map((value) => ({ value, label: String(value) }))}
+                value={size}
+                onChange={setSize}
+              />
+            )}
+
+            <button type="button" className="btn btn-primary w-full" onClick={handleDownload} data-testid="button-download">
+              <Download className="h-5 w-5" aria-hidden />
+              Download {format.toUpperCase()}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Phones: keep the code and the download button in reach while editing. */}
+      <div
+        inert={!showBar}
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-40 border-t bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_hsl(224_85%_20%/0.25)] transition-transform lg:hidden",
+          showBar ? "translate-y-0" : "invisible translate-y-full",
+        )}
+      >
+        <div className="mx-auto flex max-w-xl items-center gap-3">
+          <button
+            type="button"
+            aria-label="Show the full preview"
+            onClick={() => previewRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })}
+            className="shrink-0 rounded-md border"
+          >
+            <QRCodeDisplay
+              data={preview}
+              settings={settings}
+              renderSize={192}
+              className={cn("h-12 w-12 rounded-md", !isReady && "opacity-25")}
+            />
+          </button>
+          <button type="button" className="btn btn-primary flex-1" onClick={handleDownload}>
+            <Download className="h-5 w-5" aria-hidden />
+            Download {format.toUpperCase()}
+          </button>
         </div>
       </div>
     </div>

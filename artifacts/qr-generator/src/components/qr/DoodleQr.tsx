@@ -52,7 +52,16 @@ export default function DoodleQr({ theme = "light", link, className }: Props) {
   return (
     <div ref={box} className={className} style={{ minHeight: state === "ready" ? undefined : 640 }}>
       {state === "ready" && createElement("doodle-qr", { base: BASE, theme, link })}
-      {state === "failed" && <p>The doodle QR maker did not load. Please refresh the page.</p>}
+      {state !== "ready" && (
+        <p
+          className="flex items-center justify-center rounded-2xl bg-card p-6 text-center text-base text-muted-foreground"
+          style={{ minHeight: 640 }}
+        >
+          {state === "failed"
+            ? "The doodle QR maker did not load. Please refresh the page."
+            : "Loading the handwritten QR maker…"}
+        </p>
+      )}
     </div>
   );
 }

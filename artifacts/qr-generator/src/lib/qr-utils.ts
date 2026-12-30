@@ -5,7 +5,7 @@ function escapeWifi(value: string): string {
   return value.replace(/([\\;,:"])/g, "\\$1");
 }
 
-/** Escape an iCalendar text value (RFC 5545). */
+/** Escape an iCalendar or vCard text value. */
 function escapeICalText(value: string): string {
   return value
     .replace(/([\\;,])/g, "\\$1")
@@ -21,12 +21,23 @@ function formatICalDateTime(value: string): string {
   return digits.length === 13 ? `${digits}00` : digits.substring(0, 15);
 }
 
+/** "example.com" -> "https://example.com". Without a scheme many phones show the link as plain text. */
+export function normalizeUrl(value: string): string {
+  const url = value.trim();
+  if (!url || /^[a-z][a-z0-9+.-]*:\/\//i.test(url) || /^(mailto|tel|sms|smsto|geo):/i.test(url)) return url;
+  return `https://${url}`;
+}
+
+function cleanPhone(value: string): string {
+  return value.replace(/[^\d+*#,;]/g, "");
+}
+
 export function formatQRData(type: string, values: any): string {
   if (!values) return SITE_ORIGIN;
 
   switch (type) {
     case 'url':
-      return values.url || SITE_ORIGIN;
+      return normalizeUrl(values.url || "") || SITE_ORIGIN;
       
     case 'wifi':
       const ssid = escapeWifi(values.ssid || "");
@@ -39,13 +50,13 @@ export function formatQRData(type: string, values: any): string {
       const email = values.email || "";
       const subject = values.subject ? `?subject=${encodeURIComponent(values.subject)}` : "";
       const body = values.body ? `${subject ? '&' : '?'}body=${encodeURIComponent(values.body)}` : "";
-      return `mailto:${email}${subject}${body}`;
+      return `mailto:${email.trim()}${subject}${body}`;
       
     case 'phone':
-      return `tel:${values.phone || ""}`;
+      return `tel:${cleanPhone(values.phone || "")}`;
       
     case 'sms':
-      return `SMSTO:${values.phone || ""}:${values.message || ""}`;
+      return `SMSTO:${cleanPhone(values.phone || "")}:${values.message || ""}`;
       
     case 'whatsapp':
       const waPhone = (values.phone || "").replace(/[^0-9]/g, "");
@@ -53,17 +64,23 @@ export function formatQRData(type: string, values: any): string {
       return `https://wa.me/${waPhone}${waText}`;
       
     case 'vcard':
-      return `BEGIN:VCARD
-VERSION:3.0
-N:${values.lastName || ""};${values.firstName || ""};;;
-FN:${values.firstName || ""} ${values.lastName || ""}
-ORG:${values.organization || ""}
-TITLE:${values.jobTitle || ""}
-TEL;TYPE=WORK,VOICE:${values.phone || ""}
-EMAIL:${values.email || ""}
-URL:${values.website || ""}
-ADR;TYPE=WORK:;;${values.address || ""};;;;
-END:VCARD`;
+      const first = escapeICalText(values.firstName || "");
+      const last = escapeICalText(values.lastName || "");
+      return [
+        "BEGIN:VCARD",
+        "VERSION:3.0",
+        `N:${last};${first};;;`,
+        `FN:${[first, last].filter(Boolean).join(" ")}`,
+        values.organization && `ORG:${escapeICalText(values.organization)}`,
+        values.jobTitle && `TITLE:${escapeICalText(values.jobTitle)}`,
+        values.phone && `TEL;TYPE=WORK,VOICE:${cleanPhone(values.phone)}`,
+        values.email && `EMAIL:${values.email.trim()}`,
+        values.website && `URL:${normalizeUrl(values.website)}`,
+        values.address && `ADR;TYPE=WORK:;;${escapeICalText(values.address)};;;;`,
+        "END:VCARD",
+      ]
+        .filter(Boolean)
+        .join("\n");
       
     case 'text':
       return values.text || "Hello World";

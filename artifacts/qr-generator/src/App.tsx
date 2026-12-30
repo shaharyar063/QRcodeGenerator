@@ -1,15 +1,13 @@
 import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { Suspense, lazy } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 
+import { useScrollToTop } from "@/lib/scroll";
 import HomePage from "@/pages/HomePage";
 import NotFound from "@/pages/not-found";
-import IllustrationsPage from "@/pages/IllustrationsPage";
 
+const IllustrationsPage = lazy(() => import("@/pages/IllustrationsPage"));
 const QRTypePage = lazy(() => import("@/pages/QRTypePage"));
 const BlogListPage = lazy(() => import("@/pages/BlogListPage"));
 const BlogPostPage = lazy(() => import("@/pages/BlogPostPage"));
@@ -17,8 +15,6 @@ const FaqPage = lazy(() => import("@/pages/FaqPage"));
 const PrivacyPage = lazy(() => import("@/pages/PrivacyPage"));
 const TermsPage = lazy(() => import("@/pages/TermsPage"));
 const ContactPage = lazy(() => import("@/pages/ContactPage"));
-
-const queryClient = new QueryClient();
 
 function PageLoader() {
   return (
@@ -48,16 +44,24 @@ function SiteRoutes() {
 
 function AppShell() {
   const [location] = useLocation();
+  useScrollToTop();
   const isIllustrationsDev = location === "/dev/illustrations";
 
   if (isIllustrationsDev) {
-    return <IllustrationsPage />;
+    return (
+      <Suspense fallback={<PageLoader />}>
+        <IllustrationsPage />
+      </Suspense>
+    );
   }
 
   return (
     <div className="flex flex-col min-h-screen">
+      <a href="#main" className="btn btn-primary fixed top-2 left-2 z-[60] -translate-y-20 focus:translate-y-0">
+        Skip to content
+      </a>
       <Header />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <SiteRoutes />
       </main>
       <Footer />
@@ -67,14 +71,9 @@ function AppShell() {
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <AppShell />
-        </WouterRouter>
-        <Toaster />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+      <AppShell />
+    </WouterRouter>
   );
 }
 

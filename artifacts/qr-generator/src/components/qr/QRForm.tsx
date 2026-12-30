@@ -1,360 +1,213 @@
-import type { ReactNode } from "react";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
+import { useState } from "react";
+import { Eye, EyeOff, LocateFixed } from "lucide-react";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { qrTypeFormConfig } from "@/data/qr-form-config";
+  qrTypeFormConfig,
+  type QRField,
+  type QRFormData,
+  type QRFormProblem,
+} from "@/data/qr-form-config";
+import { cn } from "@/lib/utils";
 
 interface QRFormProps {
   type: string;
-  data: any;
-  onChange: (data: any) => void;
-  variant?: "default" | "hero";
+  data: QRFormData;
+  onChange: (data: QRFormData) => void;
+  /** Shown under its field, once the visitor has tried to download. */
+  problem: QRFormProblem | null;
 }
 
-function HeroField({
-  heading,
-  hint,
-  children,
+export function fieldId(key: string): string {
+  return `qr-field-${key}`;
+}
+
+function FieldControl({
+  field,
+  value,
+  invalid,
+  describedBy,
+  onChange,
 }: {
-  heading: string;
-  hint: string;
-  children: ReactNode;
+  field: QRField;
+  value: string;
+  invalid: boolean;
+  describedBy?: string;
+  onChange: (value: string) => void;
 }) {
-  return (
-    <div className="space-y-3">
-      <div>
-        <h2 className="text-sm sm:text-base font-semibold text-foreground leading-snug">
-          {heading}
-        </h2>
-        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+  const [showPassword, setShowPassword] = useState(false);
+  const shared = {
+    id: fieldId(field.key),
+    value,
+    placeholder: field.placeholder,
+    "aria-invalid": invalid || undefined,
+    "aria-describedby": describedBy,
+  };
+
+  if (field.type === "textarea") {
+    return (
+      <textarea {...shared} rows={4} className="field resize-y" onChange={(e) => onChange(e.target.value)} />
+    );
+  }
+
+  if (field.type === "select") {
+    return (
+      <select
+        {...shared}
+        value={value || field.options?.[0].value}
+        className="field"
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {field.options?.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    );
+  }
+
+  if (field.type === "password") {
+    const Icon = showPassword ? EyeOff : Eye;
+    return (
+      <div className="relative">
+        <input
+          {...shared}
+          type={showPassword ? "text" : "password"}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          className="field pr-13"
+          onChange={(e) => onChange(e.target.value)}
+        />
+        <button
+          type="button"
+          onClick={() => setShowPassword(!showPassword)}
+          aria-label={showPassword ? "Hide password" : "Show password"}
+          className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
+        >
+          <Icon className="h-5 w-5" aria-hidden />
+        </button>
       </div>
-      {children}
+    );
+  }
+
+  const isLink = field.type === "url";
+  return (
+    <input
+      {...shared}
+      // type="url" would make the browser reject "example.com"; we add https:// ourselves.
+      type={isLink ? "text" : (field.type ?? "text")}
+      inputMode={isLink ? "url" : undefined}
+      autoCapitalize={isLink || field.type === "email" ? "none" : undefined}
+      spellCheck={isLink ? false : undefined}
+      autoComplete="off"
+      className="field"
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
+function UseMyLocation({ onLocate }: { onLocate: (latitude: string, longitude: string) => void }) {
+  const [status, setStatus] = useState<"idle" | "finding" | "failed">("idle");
+
+  if (!("geolocation" in navigator)) return null;
+
+  const locate = () => {
+    setStatus("finding");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setStatus("idle");
+        onLocate(coords.latitude.toFixed(6), coords.longitude.toFixed(6));
+      },
+      () => setStatus("failed"),
+      { timeout: 10000 },
+    );
+  };
+
+  return (
+    <div>
+      <button type="button" className="btn btn-outline w-full sm:w-auto" onClick={locate} disabled={status === "finding"}>
+        <LocateFixed className="h-5 w-5" aria-hidden />
+        {status === "finding" ? "Finding you…" : "Use my current location"}
+      </button>
+      {status === "failed" && (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          We couldn't get your location. Allow location access, or type the coordinates.
+        </p>
+      )}
     </div>
   );
 }
 
-export function QRForm({ type, data, onChange, variant = "default" }: QRFormProps) {
-  const handleChange = (key: string, value: any) => {
-    onChange({ ...data, [key]: value });
-  };
-
+export function QRForm({ type, data, onChange, problem }: QRFormProps) {
   const config = qrTypeFormConfig[type];
-  const isHero = variant === "hero";
+  if (!config) return null;
 
-  const wrapHero = (fields: React.ReactNode) =>
-    isHero && config ? (
-      <HeroField heading={config.heading} hint={config.hint}>
-        {fields}
-      </HeroField>
-    ) : (
-      fields
-    );
+  const update = (changes: QRFormData) => onChange({ ...data, ...changes });
 
-  switch (type) {
-    case "url":
-      return wrapHero(
-        <div className={isHero ? "space-y-0" : "space-y-4"}>
-          {!isHero && <Label htmlFor="url">Website URL</Label>}
-          <Input
-            id="url"
-            placeholder={config?.placeholder ?? "https://example.com"}
-            value={data.url || ""}
-            onChange={(e) => handleChange("url", e.target.value)}
-            className={isHero ? "h-11 rounded-full text-sm" : undefined}
-          />
-        </div>,
-      );
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+        {config.fields.map((field) => {
+          if (field.hiddenWhen?.(data)) return null;
+          const id = fieldId(field.key);
 
-    case "wifi":
-      return wrapHero(
-        <div className="space-y-3">
-          <div className="space-y-2">
-            {!isHero && <Label htmlFor="ssid">Network Name (SSID)</Label>}
-            <Input
-              id="ssid"
-              placeholder="My Home WiFi"
-              value={data.ssid || ""}
-              onChange={(e) => handleChange("ssid", e.target.value)}
-              className={isHero ? "h-10 rounded-lg text-sm" : undefined}
-            />
-          </div>
-          <div className="space-y-2">
-            {!isHero && <Label htmlFor="password">Password</Label>}
-            <Input
-              id="password"
-              type="password"
-              placeholder="Secret123"
-              value={data.password || ""}
-              onChange={(e) => handleChange("password", e.target.value)}
-              className={isHero ? "h-10 rounded-lg text-sm" : undefined}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              {!isHero && <Label htmlFor="security">Security</Label>}
-              <Select
-                value={data.security || "WPA"}
-                onValueChange={(v) => handleChange("security", v)}
-              >
-                <SelectTrigger className={isHero ? "h-10 text-sm" : undefined}>
-                  <SelectValue placeholder="WPA/WPA2" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="WPA">WPA/WPA2</SelectItem>
-                  <SelectItem value="WEP">WEP</SelectItem>
-                  <SelectItem value="nopass">None</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex items-center gap-2 pt-6 sm:pt-7">
-              <Switch
-                id="hidden"
-                checked={data.hidden || false}
-                onCheckedChange={(v) => handleChange("hidden", v)}
+          if (field.type === "checkbox") {
+            return (
+              <label key={field.key} htmlFor={id} className="col-span-2 flex min-h-11 items-center gap-3 text-base">
+                <input
+                  id={id}
+                  type="checkbox"
+                  className="h-5 w-5 accent-primary"
+                  checked={Boolean(data[field.key])}
+                  onChange={(e) => update({ [field.key]: e.target.checked })}
+                />
+                {field.label}
+              </label>
+            );
+          }
+
+          const error = problem?.field === field.key ? problem.message : null;
+          const note = error ?? field.hint;
+          const noteId = note ? `${id}-note` : undefined;
+          const stackOnPhones = field.type === "datetime-local";
+
+          return (
+            <div
+              key={field.key}
+              className={cn(
+                "min-w-0",
+                field.half ? (stackOnPhones ? "col-span-2 sm:col-span-1" : "col-span-1") : "col-span-2",
+              )}
+            >
+              <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">
+                {field.label}
+                {!field.required && !["password", "select"].includes(field.type ?? "") && (
+                  <span className="font-normal text-muted-foreground"> (optional)</span>
+                )}
+              </label>
+              <FieldControl
+                field={field}
+                value={String(data[field.key] ?? "")}
+                invalid={Boolean(error)}
+                describedBy={noteId}
+                onChange={(value) => update({ [field.key]: value })}
               />
-              <Label htmlFor="hidden" className="text-xs sm:text-sm">
-                Hidden
-              </Label>
+              {note && (
+                <p
+                  id={noteId}
+                  role={error ? "alert" : undefined}
+                  className={cn("mt-1.5 text-sm", error ? "font-medium text-destructive" : "text-muted-foreground")}
+                >
+                  {note}
+                </p>
+              )}
             </div>
-          </div>
-        </div>,
-      );
-
-    case "email":
-      return wrapHero(
-        <div className="space-y-3">
-          <div className="space-y-2">
-            {!isHero && <Label htmlFor="email">Email Address</Label>}
-            <Input
-              id="email"
-              type="email"
-              placeholder="hello@example.com"
-              value={data.email || ""}
-              onChange={(e) => handleChange("email", e.target.value)}
-              className={isHero ? "h-10 rounded-lg text-sm" : undefined}
-            />
-          </div>
-          <div className="space-y-2">
-            {!isHero && <Label htmlFor="subject">Subject</Label>}
-            <Input
-              id="subject"
-              placeholder="Inquiry"
-              value={data.subject || ""}
-              onChange={(e) => handleChange("subject", e.target.value)}
-              className={isHero ? "h-10 rounded-lg text-sm" : undefined}
-            />
-          </div>
-          <div className="space-y-2">
-            {!isHero && <Label htmlFor="body">Message</Label>}
-            <Textarea
-              id="body"
-              placeholder="Type your message here..."
-              value={data.body || ""}
-              onChange={(e) => handleChange("body", e.target.value)}
-              className={isHero ? "min-h-[88px] text-sm rounded-lg" : undefined}
-            />
-          </div>
-        </div>,
-      );
-
-    case "phone":
-      return wrapHero(
-        <div className={isHero ? "space-y-0" : "space-y-4"}>
-          {!isHero && <Label htmlFor="phone">Phone Number</Label>}
-          <Input
-            id="phone"
-            type="tel"
-            placeholder="+1 234 567 8900"
-            value={data.phone || ""}
-            onChange={(e) => handleChange("phone", e.target.value)}
-            className={isHero ? "h-11 rounded-full text-sm" : undefined}
-          />
-        </div>,
-      );
-
-    case "sms":
-      return wrapHero(
-        <div className="space-y-3">
-          <div className="space-y-2">
-            {!isHero && <Label htmlFor="phone">Phone Number</Label>}
-            <Input
-              id="phone"
-              type="tel"
-              placeholder="+1 234 567 8900"
-              value={data.phone || ""}
-              onChange={(e) => handleChange("phone", e.target.value)}
-              className={isHero ? "h-10 rounded-lg text-sm" : undefined}
-            />
-          </div>
-          <div className="space-y-2">
-            {!isHero && <Label htmlFor="message">Message</Label>}
-            <Textarea
-              id="message"
-              placeholder="Hello..."
-              value={data.message || ""}
-              onChange={(e) => handleChange("message", e.target.value)}
-              className={isHero ? "min-h-[72px] text-sm rounded-lg" : undefined}
-            />
-          </div>
-        </div>,
-      );
-
-    case "vcard":
-      return wrapHero(
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              placeholder="First name"
-              value={data.firstName || ""}
-              onChange={(e) => handleChange("firstName", e.target.value)}
-              className={isHero ? "h-10 text-sm rounded-lg" : undefined}
-            />
-            <Input
-              placeholder="Last name"
-              value={data.lastName || ""}
-              onChange={(e) => handleChange("lastName", e.target.value)}
-              className={isHero ? "h-10 text-sm rounded-lg" : undefined}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              type="tel"
-              placeholder="Phone"
-              value={data.phone || ""}
-              onChange={(e) => handleChange("phone", e.target.value)}
-              className={isHero ? "h-10 text-sm rounded-lg" : undefined}
-            />
-            <Input
-              type="email"
-              placeholder="Email"
-              value={data.email || ""}
-              onChange={(e) => handleChange("email", e.target.value)}
-              className={isHero ? "h-10 text-sm rounded-lg" : undefined}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              placeholder="Company"
-              value={data.organization || ""}
-              onChange={(e) => handleChange("organization", e.target.value)}
-              className={isHero ? "h-10 text-sm rounded-lg" : undefined}
-            />
-            <Input
-              placeholder="Job title"
-              value={data.jobTitle || ""}
-              onChange={(e) => handleChange("jobTitle", e.target.value)}
-              className={isHero ? "h-10 text-sm rounded-lg" : undefined}
-            />
-          </div>
-          <Input
-            placeholder="Website"
-            value={data.website || ""}
-            onChange={(e) => handleChange("website", e.target.value)}
-            className={isHero ? "h-10 text-sm rounded-lg" : undefined}
-          />
-          <Input
-            placeholder="Address"
-            value={data.address || ""}
-            onChange={(e) => handleChange("address", e.target.value)}
-            className={isHero ? "h-10 text-sm rounded-lg" : undefined}
-          />
-        </div>,
-      );
-
-    case "whatsapp":
-      return wrapHero(
-        <div className="space-y-3">
-          <Input
-            type="tel"
-            placeholder="+1 234 567 8900"
-            value={data.phone || ""}
-            onChange={(e) => handleChange("phone", e.target.value)}
-            className={isHero ? "h-10 rounded-lg text-sm" : undefined}
-          />
-          <Textarea
-            placeholder="Pre-filled message..."
-            value={data.message || ""}
-            onChange={(e) => handleChange("message", e.target.value)}
-            className={isHero ? "min-h-[72px] text-sm rounded-lg" : undefined}
-          />
-        </div>,
-      );
-
-    case "text":
-      return wrapHero(
-        <Textarea
-          placeholder="Enter any text here..."
-          className={isHero ? "min-h-[120px] text-sm rounded-lg" : "min-h-[150px]"}
-          value={data.text || ""}
-          onChange={(e) => handleChange("text", e.target.value)}
-        />,
-      );
-
-    case "location":
-      return wrapHero(
-        <div className="grid grid-cols-2 gap-3">
-          <Input
-            placeholder="Latitude"
-            value={data.latitude || ""}
-            onChange={(e) => handleChange("latitude", e.target.value)}
-            className={isHero ? "h-10 text-sm rounded-lg" : undefined}
-          />
-          <Input
-            placeholder="Longitude"
-            value={data.longitude || ""}
-            onChange={(e) => handleChange("longitude", e.target.value)}
-            className={isHero ? "h-10 text-sm rounded-lg" : undefined}
-          />
-        </div>,
-      );
-
-    case "event":
-      return wrapHero(
-        <div className="space-y-3">
-          <Input
-            placeholder="Event name"
-            value={data.eventName || ""}
-            onChange={(e) => handleChange("eventName", e.target.value)}
-            className={isHero ? "h-10 text-sm rounded-lg" : undefined}
-          />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Input
-              type="datetime-local"
-              value={data.startDate || ""}
-              onChange={(e) => handleChange("startDate", e.target.value)}
-              className={isHero ? "h-10 text-sm rounded-lg" : undefined}
-            />
-            <Input
-              type="datetime-local"
-              value={data.endDate || ""}
-              onChange={(e) => handleChange("endDate", e.target.value)}
-              className={isHero ? "h-10 text-sm rounded-lg" : undefined}
-            />
-          </div>
-          <Input
-            placeholder="Location"
-            value={data.location || ""}
-            onChange={(e) => handleChange("location", e.target.value)}
-            className={isHero ? "h-10 text-sm rounded-lg" : undefined}
-          />
-          <Textarea
-            placeholder="Description"
-            value={data.description || ""}
-            onChange={(e) => handleChange("description", e.target.value)}
-            className={isHero ? "min-h-[72px] text-sm rounded-lg" : undefined}
-          />
-        </div>,
-      );
-
-    default:
-      return null;
-  }
+          );
+        })}
+      </div>
+      {type === "location" && (
+        <UseMyLocation onLocate={(latitude, longitude) => update({ latitude, longitude })} />
+      )}
+    </div>
+  );
 }

@@ -2,44 +2,68 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- If a site file fails to load (e.g. an old cached copy after an update), show a message, not a blank page. -->
+    <!-- Browsers can hold on to a wrong copy of a site file after an update. Fetch it again, so nobody gets a blank or unstyled page. -->
     <script>
       (function () {
         var failed = [];
+        var isAsset = function (url) { return url && url.indexOf(location.origin + "/assets/") === 0; };
+
         // Re-download this page's files past the browser cache, then reload.
         window.__recoverSite = function () {
           var urls = failed.slice();
-          document.querySelectorAll('script[src^="/assets/"], link[href^="/assets/"]').forEach(function (el) {
-            urls.push(el.src || el.href);
-          });
-          performance.getEntriesByType("resource").forEach(function (entry) {
-            if (entry.name.indexOf(location.origin + "/assets/") === 0) urls.push(entry.name);
-          });
+          document.querySelectorAll("script[src], link[href]").forEach(function (el) { urls.push(el.src || el.href); });
+          performance.getEntriesByType("resource").forEach(function (entry) { urls.push(entry.name); });
           var reload = function () { location.reload(); };
           setTimeout(reload, 5000);
-          Promise.all(urls.map(function (url) {
+          Promise.all(urls.filter(isAsset).map(function (url) {
             return fetch(url, { cache: "reload" }).catch(function () {});
           })).then(reload);
         };
+
+        // Recover without being asked, at most once a minute so it can never loop.
+        var recoverOnce = function () {
+          try {
+            var last = Number(sessionStorage.getItem("site-recovered") || 0);
+            if (Date.now() - last < 60000) return false;
+            sessionStorage.setItem("site-recovered", String(Date.now()));
+          } catch (e) { return false; }
+          window.__recoverSite();
+          return true;
+        };
+
+        window.addEventListener("vite:preloadError", function () { recoverOnce(); });
+
         window.addEventListener("error", function (event) {
           var el = event.target;
-          if (!el || el.tagName !== "SCRIPT" || el.type !== "module") return;
+          if (!el || !el.tagName) return;
+
+          if (el.tagName === "LINK" && el.rel === "stylesheet" && isAsset(el.href) && !el.dataset.retry) {
+            var again = document.createElement("link");
+            again.rel = "stylesheet";
+            again.dataset.retry = "1";
+            again.href = el.href + "?retry=" + Date.now();
+            el.after(again);
+            return;
+          }
+
+          if (el.tagName !== "SCRIPT" || el.type !== "module") return;
           failed.push(el.src);
+          if (recoverOnce()) return;
           var show = function () {
             var root = document.getElementById("root");
-            if (!root || root.childNodes.length) return;
+            if (!root || !root.querySelector("[data-boot]")) return;
             root.innerHTML =
               '<div role="alert" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;font-family:system-ui,sans-serif">' +
               '<div><h1 style="font-size:24px;margin:0 0 12px">This page did not load</h1>' +
-              '<p style="margin:0 0 16px;color:#555">Please refresh to get the latest version.</p>' +
-              '<button type="button" onclick="__recoverSite()" style="background:#171717;color:#fff;border:0;border-radius:6px;padding:10px 16px;font-size:14px;cursor:pointer">Refresh page</button></div></div>';
+              '<p style="margin:0 0 16px;color:#4d566b">Please refresh to get the latest version.</p>' +
+              '<button type="button" onclick="__recoverSite()" style="background:#075aff;color:#fff;border:0;border-radius:12px;padding:14px 20px;font-size:16px;font-weight:600;cursor:pointer">Refresh page</button></div></div>';
           };
           if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", show);
           else show();
         }, true);
       })();
     </script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Free QR Code Generator — Create QR Codes Instantly, No Signup</title>
     <meta name="description" content="Create free, custom QR codes for URLs, WiFi, vCards, WhatsApp, email & more. No signup required. Download high-quality PNG, SVG or JPEG in seconds. Codes never expire." />
     <meta name="keywords" content="qr code generator, free qr code generator, qr code maker, create qr code, qr code generator free, custom qr code" />
@@ -67,14 +91,10 @@
     <meta name="twitter:description" content="Create free custom QR codes for URLs, WiFi, vCards, WhatsApp & more. No signup. PNG, SVG, JPEG downloads. Codes never expire." />
 
     <!-- Technical SEO -->
-    <meta name="theme-color" content="#171717" />
+    <meta name="theme-color" content="#020a21" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-
-    <!-- Fonts — async, non-render-blocking -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
     <!-- WebSite + Organization JSON-LD -->
     <script type="application/ld+json">
@@ -153,7 +173,12 @@
     </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div data-boot style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:system-ui,sans-serif;color:#4d566b">
+        <img src="/logo.png" alt="" width="64" height="64" />
+        <p style="margin:0">Loading the QR code generator…</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

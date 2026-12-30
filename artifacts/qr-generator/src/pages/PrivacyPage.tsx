@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { useSEO } from "@/hooks/useSEO";
 import { SITE_DOMAIN, SITE_EMAIL, SITE_NAME } from "@/lib/site";
 
@@ -12,16 +13,12 @@ export default function PrivacyPage() {
   });
 
   return (
-    <div className="flex flex-col min-h-screen">
-      <section className="pt-8 pb-10 px-4 bg-muted/30 border-b">
-        <div className="container mx-auto max-w-3xl">
-          <h1 className="text-3xl font-semibold tracking-tight mb-2">Privacy Policy</h1>
-          <p className="text-muted-foreground text-sm">Last updated: May 30, 2026</p>
-        </div>
-      </section>
-
-      <section className="py-12 md:py-16 bg-background">
-        <div className="container mx-auto px-4 max-w-3xl prose prose-slate dark:prose-invert prose-headings:font-semibold prose-p:text-muted-foreground prose-li:text-muted-foreground">
+    <>
+      <PageHeader title="Privacy Policy" narrow>
+        <p>Last updated: May 30, 2026</p>
+      </PageHeader>
+      <div className="container pb-16 sm:pb-20">
+        <div className="prose prose-lg mx-auto max-w-3xl border-t pt-8 text-foreground prose-headings:text-foreground prose-strong:text-foreground prose-a:text-accent-foreground">
           <p className="text-foreground font-medium text-base leading-relaxed">
             {SITE_NAME} (&quot;we,&quot; &quot;us,&quot; or &quot;our&quot;) operates {SITE_DOMAIN}. This Privacy Policy
             explains what we do — and do not do — with information when you use our website.
@@ -81,12 +78,7 @@ export default function PrivacyPage() {
 
           <h2>5. Third-party services</h2>
           <p>
-            We load web fonts from Google Fonts to display the site. When you visit our website, your browser may
-            request font files from Google&apos;s servers. That request is made directly between your browser and Google;
-            we do not control Google&apos;s practices. For more information, see{" "}
-            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
-              Google&apos;s Privacy Policy
-            </a>.
+            The fonts on this site are served from our own website, not from an outside font service.
           </p>
           <p>
             Our website is hosted on static hosting infrastructure. Like most websites, basic technical information
@@ -131,7 +123,7 @@ export default function PrivacyPage() {
             <Link href="/contact">Contact page</Link>.
           </p>
         </div>
-      </section>
-    </div>
+      </div>
+    </>
   );
 }

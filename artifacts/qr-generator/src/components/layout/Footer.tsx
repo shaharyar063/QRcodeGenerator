@@ -1,79 +1,61 @@
 import { Link } from "wouter";
-import { qrTypes } from "@/data/qr-types";
 import { BrandLockup } from "@/components/brand/BrandLockup";
+import { getQrTypePath, qrTypes } from "@/data/qr-types";
 import { SITE_DOMAIN, SITE_NAME } from "@/lib/site";
 
-const footerLinkClass =
-  "text-sm text-muted-foreground transition-colors hover:text-foreground";
+const link = "inline-flex min-h-10 items-center text-base text-muted-foreground hover:text-foreground hover:underline";
+
+const resources = [
+  { href: "/blog", label: "Guides" },
+  { href: "/faq", label: "FAQ" },
+  { href: "/contact", label: "Contact" },
+  { href: "/privacy-policy", label: "Privacy Policy" },
+  { href: "/terms", label: "Terms of Service" },
+];
 
 export function Footer() {
-  const currentYear = new Date().getFullYear();
-
   return (
-    <footer className="border-t bg-background">
-      <div className="container py-12 md:py-16">
-        <div className="flex flex-col gap-10 pb-10 mb-10 border-b border-border">
-          <Link
-            href="/"
-            aria-label={`${SITE_NAME} home`}
-            className="inline-flex w-fit max-w-full"
-          >
-            <BrandLockup logoSize={48} />
-          </Link>
-          <p className="text-sm text-muted-foreground leading-relaxed max-w-md">
-            Fast, free QR code generator at {SITE_DOMAIN}. No sign-up, no watermarks.
-            PNG, SVG, and JPEG exports.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-8 md:grid-cols-3 lg:gap-12">
-          <div className="space-y-3">
-            <h4 className="font-medium text-sm text-foreground">QR Types</h4>
-            <ul className="space-y-2">
-              {qrTypes.slice(0, 5).map((type) => (
-                <li key={type.id}>
-                  <Link href={`/qr-code-generator/${type.slug}`} className={footerLinkClass}>
-                    {type.label} QR Code
-                  </Link>
-                </li>
-              ))}
-            </ul>
+    <footer className="border-t bg-muted">
+      <div className="container py-12">
+        <div className="grid gap-10 md:grid-cols-[1.2fr_2fr]">
+          <div>
+            <Link href="/" aria-label={`${SITE_NAME} home`} className="inline-block rounded-lg">
+              <BrandLockup logoSize={36} />
+            </Link>
+            <p className="mt-4 max-w-xs text-base text-muted-foreground">
+              Free QR codes with no sign-up and no watermarks. Made in your browser, so your details stay with you.
+            </p>
           </div>
-
-          <div className="space-y-3">
-            <h4 className="font-medium text-sm text-foreground">More Types</h4>
-            <ul className="space-y-2">
-              {qrTypes.slice(5).map((type) => (
-                <li key={type.id}>
-                  <Link href={`/qr-code-generator/${type.slug}`} className={footerLinkClass}>
-                    {type.label} QR Code
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="space-y-3 col-span-2 md:col-span-1">
-            <h4 className="font-medium text-sm text-foreground">Resources</h4>
-            <ul className="space-y-2">
-              <li><Link href="/blog" className={footerLinkClass}>Blog</Link></li>
-              <li><Link href="/faq" className={footerLinkClass}>FAQ</Link></li>
-              <li><Link href="/contact" className={footerLinkClass}>Contact</Link></li>
-              <li><Link href="/privacy-policy" className={footerLinkClass}>Privacy Policy</Link></li>
-              <li><Link href="/terms" className={footerLinkClass}>Terms of Service</Link></li>
-            </ul>
+          <div className="grid grid-cols-2 gap-6 sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <h2 className="mb-2 text-base font-bold">QR code types</h2>
+              <ul className="sm:columns-2">
+                {qrTypes.map((type) => (
+                  <li key={type.id}>
+                    <Link href={getQrTypePath(type.slug)} className={link}>
+                      {type.label} QR Code
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h2 className="mb-2 text-base font-bold">Help</h2>
+              <ul>
+                {resources.map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href} className={link}>
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
-
-        <div className="mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border">
-          <p className="text-xs text-muted-foreground text-center sm:text-left">
-            &copy; {currentYear} {SITE_DOMAIN}. All rights reserved.
-          </p>
-          <div className="text-xs text-muted-foreground flex gap-4">
-            <Link href="/privacy-policy" className="hover:text-foreground transition-colors">Privacy</Link>
-            <Link href="/terms" className="hover:text-foreground transition-colors">Terms</Link>
-          </div>
-        </div>
+        <p className="mt-10 border-t pt-6 text-sm text-muted-foreground">
+          &copy; {new Date().getFullYear()} {SITE_DOMAIN}
+        </p>
       </div>
     </footer>
   );

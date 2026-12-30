@@ -57,7 +57,8 @@ export function useQRCode(options: Partial<Options>) {
     (
       extension: 'png' | 'svg' | 'jpeg',
       downloadSize?: number,
-      extraOpts?: Partial<Options>
+      extraOpts?: Partial<Options>,
+      name = 'qr-code'
     ) => {
       if (!qrCode) return;
 
@@ -79,7 +80,7 @@ export function useQRCode(options: Partial<Options>) {
 
         // Give the canvas time to fully render, then trigger the browser download
         setTimeout(() => {
-          const result = highRes.download({ name: 'qr-code', extension });
+          const result = highRes.download({ name, extension });
           const cleanup = () => {
             setTimeout(() => {
               if (document.body.contains(container)) {
@@ -94,7 +95,7 @@ export function useQRCode(options: Partial<Options>) {
           }
         }, 250);
       } else {
-        qrCode.download({ name: 'qr-code', extension });
+        qrCode.download({ name, extension });
       }
     },
     [qrCode]

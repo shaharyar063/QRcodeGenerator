@@ -26,16 +26,14 @@ export const DEFAULT_QR_SETTINGS: QRSettings = {
 export interface QRDesignPreset {
   id: string;
   label: string;
-  dotStyle: "square" | "rounded" | "thin" | "extra-rounded" | "dots" | "circles";
   settings: QRSettings;
 }
 
-/** TQRCG-style style presets: Classic, Rounded, Thin, Smooth, Circles */
+/** Dot and corner shapes: Classic, Rounded, Classy, Smooth, Circles */
 export const qrDesignPresets: QRDesignPreset[] = [
   {
     id: "classic",
     label: "Classic",
-    dotStyle: "square",
     settings: {
       dotsOptions: { type: "square" },
       cornersSquareOptions: { type: "square" },
@@ -45,7 +43,6 @@ export const qrDesignPresets: QRDesignPreset[] = [
   {
     id: "rounded",
     label: "Rounded",
-    dotStyle: "rounded",
     settings: {
       dotsOptions: { type: "rounded" },
       cornersSquareOptions: { type: "extra-rounded" },
@@ -53,19 +50,17 @@ export const qrDesignPresets: QRDesignPreset[] = [
     },
   },
   {
-    id: "thin",
-    label: "Thin",
-    dotStyle: "thin",
+    id: "classy",
+    label: "Classy",
     settings: {
-      dotsOptions: { type: "dots" },
-      cornersSquareOptions: { type: "dot" },
+      dotsOptions: { type: "classy-rounded" },
+      cornersSquareOptions: { type: "extra-rounded" },
       cornersDotOptions: { type: "dot" },
     },
   },
   {
     id: "smooth",
     label: "Smooth",
-    dotStyle: "extra-rounded",
     settings: {
       dotsOptions: { type: "extra-rounded" },
       cornersSquareOptions: { type: "extra-rounded" },
@@ -75,7 +70,6 @@ export const qrDesignPresets: QRDesignPreset[] = [
   {
     id: "circles",
     label: "Circles",
-    dotStyle: "circles",
     settings: {
       dotsOptions: { type: "dots" },
       cornersSquareOptions: { type: "dot" },
@@ -128,3 +122,15 @@ export function detectActivePreset(settings: QRSettings): string {
   });
   return match?.id ?? "custom";
 }
+
+/** Ready-made colors that all scan well on a white background. */
+export const qrInkColors = [
+  { label: "Black", color: "#000000" },
+  { label: "Navy", color: "#0b1f4d" },
+  { label: "Blue", color: "#0b4fd6" },
+  { label: "Teal", color: "#0b6163" },
+  { label: "Green", color: "#17693a" },
+  { label: "Purple", color: "#5b2a9d" },
+  { label: "Red", color: "#b3152c" },
+  { label: "Brown", color: "#6b3a1c" },
+] as const;

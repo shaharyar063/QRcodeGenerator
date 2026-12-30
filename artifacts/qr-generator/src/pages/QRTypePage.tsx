@@ -1,9 +1,9 @@
 import { useRoute } from "wouter";
 import { QRGenerator } from "@/components/qr/QRGenerator";
 import { qrTypes } from "@/data/qr-types";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { FaqList } from "@/components/layout/FaqList";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Link } from "wouter";
-import { ChevronRight, CheckCircle2, Download, Paintbrush, ShieldCheck, Zap } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
 import NotFoundPage from "./not-found";
 import { SITE_NAME, SITE_ORIGIN } from "@/lib/site";
@@ -396,137 +396,89 @@ export default function QRTypePage() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen">
-      {/* Breadcrumb */}
-      <div className="bg-muted/30 border-b">
-        <div className="container mx-auto px-4 py-4">
-          <nav className="flex items-center text-sm text-muted-foreground" aria-label="Breadcrumb">
-            <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
-            <ChevronRight className="w-4 h-4 mx-2" aria-hidden="true" />
-            <Link href="/" className="hover:text-foreground transition-colors">QR Code Generator</Link>
-            <ChevronRight className="w-4 h-4 mx-2" aria-hidden="true" />
-            <span className="text-foreground font-medium">{typeConfig.label} QR Code</span>
-          </nav>
+    <>
+      <div className="bg-gradient-to-b from-accent to-background pb-14 sm:pb-20">
+        <PageHeader
+          title={content.h1}
+          crumbs={[{ label: "Home", href: "/" }, { label: `${typeConfig.label} QR Code` }]}
+        >
+          <p>{content.subtitle}</p>
+        </PageHeader>
+        <div className="container">
+          <QRGenerator type={typeConfig.id} />
         </div>
       </div>
 
-      {/* Hero + Generator */}
-      <section className="pt-7 pb-12 px-4 bg-gradient-to-b from-background to-muted/20">
-        <div className="container mx-auto text-center mb-8 max-w-3xl">
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight mb-3">
-            {content.h1}
-          </h1>
-          <p className="text-base text-muted-foreground max-w-2xl mx-auto">
-            {content.subtitle}
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 mt-4 text-xs text-muted-foreground">
-            {[
-              { icon: ShieldCheck, label: "No Signup" },
-              { icon: Zap, label: "Free Forever" },
-              { icon: Download, label: "PNG & SVG" },
-              { icon: Paintbrush, label: "Fully Custom" }
-            ].map(({ icon: Icon, label }) => (
-              <span key={label} className="flex items-center gap-1.5 bg-card border px-3 py-1 rounded-full">
-                <Icon className="w-3.5 h-3.5" />
-                {label}
-              </span>
-            ))}
+      <section className="border-t py-14 sm:py-20">
+        <div className="container grid gap-12 md:grid-cols-2">
+          <div>
+            <h2 className="heading-section">How to Create a {typeConfig.label} QR Code</h2>
+            <ol className="mt-6 space-y-5">
+              {content.howToSteps.map((step, i) => (
+                <li key={step.title}>
+                  <h3 className="text-lg font-bold">
+                    {i + 1}. {step.title}
+                  </h3>
+                  <p className="mt-1 text-base text-muted-foreground">{step.desc}</p>
+                </li>
+              ))}
+            </ol>
           </div>
-        </div>
-        
-        <div className="container mx-auto px-0 md:px-4">
-          <QRGenerator initialType={typeConfig.id} />
-        </div>
-      </section>
-
-      {/* How to Create */}
-      <section className="py-16 bg-background border-t">
-        <div className="container mx-auto px-4 max-w-4xl">
-          <div className="grid md:grid-cols-2 gap-12">
-            <div>
-              <h2 className="text-2xl font-bold mb-6">How to Create a {typeConfig.label} QR Code</h2>
-              <ol className="space-y-4">
-                {content.howToSteps.map((step, i) => (
-                  <li key={i} className="flex gap-4">
-                    <div className="w-7 h-7 bg-foreground text-background rounded-full flex items-center justify-center text-sm font-semibold flex-shrink-0 mt-0.5">
-                      {i + 1}
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-sm mb-0.5">{step.title}</h3>
-                      <p className="text-sm text-muted-foreground">{step.desc}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-            
-            <div>
-              <h2 className="text-2xl font-bold mb-6">Common Use Cases</h2>
-              <ul className="space-y-3">
-                {content.useCases.map((uc, i) => (
-                  <li key={i} className="flex gap-3">
-                    <CheckCircle2 className="w-4 h-4 text-foreground mt-0.5 flex-shrink-0" />
-                    <p className="text-sm text-muted-foreground">{uc}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <div>
+            <h2 className="heading-section">Common Use Cases</h2>
+            <ul className="mt-6">
+              {content.useCases.map((useCase) => (
+                <li key={useCase} className="border-t py-3 text-base text-muted-foreground last:border-b">
+                  {useCase}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
 
-      {/* SEO Content Sections */}
       {content.seoContent.length > 0 && (
-        <section className="py-12 bg-muted/30 border-t">
-          <div className="container mx-auto px-4 max-w-3xl">
-            <div className="space-y-8">
-              {content.seoContent.map((block, i) => (
-                <div key={i}>
-                  <h2 className="text-xl font-bold mb-3">{block.heading}</h2>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{block.text}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* FAQ */}
-      {content.faqs.length > 0 && (
-        <section className="py-14 bg-card border-t">
-          <div className="container mx-auto px-4 max-w-3xl">
-            <h2 className="text-2xl font-bold mb-8 text-center">Frequently Asked Questions</h2>
-            <Accordion type="single" collapsible className="w-full">
-              {content.faqs.map((faq, index) => (
-                <AccordionItem key={index} value={`item-${index}`}>
-                  <AccordionTrigger className="text-left font-medium">{faq.q}</AccordionTrigger>
-                  <AccordionContent className="text-muted-foreground leading-relaxed">{faq.a}</AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </div>
-        </section>
-      )}
-
-      {/* Other QR Types */}
-      <section className="py-14 bg-background border-t">
-        <div className="container mx-auto px-4 text-center max-w-4xl">
-          <h2 className="text-xl font-semibold mb-2">Explore Other Free QR Code Types</h2>
-          <p className="text-sm text-muted-foreground mb-6">All 10 types are free — no signup required.</p>
-          <div className="flex flex-wrap justify-center gap-3">
-            {qrTypes.filter(t => t.id !== typeConfig.id).map(type => (
-              <Link 
-                key={type.id} 
-                href={`/qr-code-generator/${type.slug}`}
-                className="px-4 py-2 bg-card border rounded-full text-sm font-medium hover:border-foreground hover:bg-muted transition-colors flex items-center gap-2"
-              >
-                <type.icon className="w-4 h-4" />
-                {type.label} QR Code
-              </Link>
+        <section className="border-t bg-muted py-14 sm:py-20">
+          <div className="container grid gap-10 md:grid-cols-2">
+            {content.seoContent.map((block) => (
+              <div key={block.heading}>
+                <h2 className="text-xl font-bold sm:text-2xl">{block.heading}</h2>
+                <p className="mt-3 text-base leading-relaxed text-muted-foreground">{block.text}</p>
+              </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {content.faqs.length > 0 && (
+        <section className="border-t py-14 sm:py-20">
+          <div className="container grid gap-6 lg:grid-cols-[1fr_2fr]">
+            <h2 className="heading-section">Frequently Asked Questions</h2>
+            <FaqList items={content.faqs.map((faq) => ({ question: faq.q, answer: faq.a }))} />
+          </div>
+        </section>
+      )}
+
+      <section className="border-t bg-muted py-14 sm:py-20">
+        <div className="container">
+          <h2 className="heading-section">Explore Other Free QR Code Types</h2>
+          <ul className="mt-6 grid grid-cols-2 gap-x-6 sm:grid-cols-3">
+            {qrTypes
+              .filter((type) => type.id !== typeConfig.id)
+              .map((type) => (
+                <li key={type.id} className="border-b">
+                  <Link
+                    href={`/qr-code-generator/${type.slug}`}
+                    className="flex min-h-14 items-center gap-3 text-base font-semibold hover:underline"
+                  >
+                    <type.icon className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+                    {type.label} QR Code
+                  </Link>
+                </li>
+              ))}
+          </ul>
         </div>
       </section>
-    </div>
+    </>
   );
 }
