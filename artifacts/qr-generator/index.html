@@ -46,7 +46,8 @@
             return;
           }
 
-          if (el.tagName !== "SCRIPT" || el.type !== "module") return;
+          // Only our own files: ad blockers often block the analytics script, and that is fine.
+          if (el.tagName !== "SCRIPT" || el.type !== "module" || !isAsset(el.src)) return;
           failed.push(el.src);
           if (recoverOnce()) return;
           var show = function () {
