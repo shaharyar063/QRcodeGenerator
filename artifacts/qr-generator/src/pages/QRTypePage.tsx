@@ -397,7 +397,7 @@ export default function QRTypePage() {
 
   return (
     <>
-      <div className="bg-gradient-to-b from-accent to-background pb-14 sm:pb-20">
+      <div className="bg-gradient-to-b from-accent to-background pb-10 sm:pb-16">
         <PageHeader
           title={content.h1}
           crumbs={[{ label: "Home", href: "/" }, { label: `${typeConfig.label} QR Code` }]}
@@ -409,7 +409,7 @@ export default function QRTypePage() {
         </div>
       </div>
 
-      <section className="border-t py-14 sm:py-20">
+      <section className="border-t py-10 sm:py-20">
         <div className="container grid gap-12 md:grid-cols-2">
           <div>
             <h2 className="heading-section">How to Create a {typeConfig.label} QR Code</h2>
@@ -438,7 +438,7 @@ export default function QRTypePage() {
       </section>
 
       {content.seoContent.length > 0 && (
-        <section className="border-t bg-muted py-14 sm:py-20">
+        <section className="border-t bg-muted py-10 sm:py-20">
           <div className="container grid gap-10 md:grid-cols-2">
             {content.seoContent.map((block) => (
               <div key={block.heading}>
@@ -451,7 +451,7 @@ export default function QRTypePage() {
       )}
 
       {content.faqs.length > 0 && (
-        <section className="border-t py-14 sm:py-20">
+        <section className="border-t py-10 sm:py-20">
           <div className="container grid gap-6 lg:grid-cols-[1fr_2fr]">
             <h2 className="heading-section">Frequently Asked Questions</h2>
             <FaqList items={content.faqs.map((faq) => ({ question: faq.q, answer: faq.a }))} />
@@ -459,7 +459,7 @@ export default function QRTypePage() {
         </section>
       )}
 
-      <section className="border-t bg-muted py-14 sm:py-20">
+      <section className="border-t bg-muted py-10 sm:py-20">
         <div className="container">
           <h2 className="heading-section">Explore Other Free QR Code Types</h2>
           <ul className="mt-6 grid grid-cols-2 gap-x-6 sm:grid-cols-3">

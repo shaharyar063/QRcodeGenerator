@@ -37,7 +37,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b bg-background">
-      <div className="container flex h-16 items-center justify-between gap-4">
+      <div className="container flex h-14 items-center sm:h-16 justify-between gap-4">
         <Link href="/" className="min-w-0 rounded-lg" aria-label={`${SITE_NAME} home`}>
           <BrandLockup logoSize={36} hideDomain />
         </Link>

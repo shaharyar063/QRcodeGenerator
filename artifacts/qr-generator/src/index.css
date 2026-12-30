@@ -117,15 +117,22 @@
 
 @layer components {
   .heading-page {
-    @apply text-[2rem] leading-[1.1] font-bold sm:text-5xl;
+    @apply text-2xl leading-tight font-bold sm:text-4xl;
   }
   .heading-section {
-    @apply text-2xl leading-tight font-bold sm:text-3xl;
+    @apply text-xl leading-tight font-bold sm:text-3xl;
   }
 
-  /* Form controls: 48px tall, and 16px text so phones do not zoom in on focus. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Form controls: 44px tall, and 16px text so phones do not zoom in on focus. */
   .field {
-    @apply block w-full min-h-12 rounded-lg border border-input bg-background px-3.5 py-2.5 text-base text-foreground;
+    @apply block w-full min-h-11 rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground;
   }
   .field::placeholder {
     color: hsl(222 14% 48%);
@@ -140,7 +147,7 @@
   }
 
   .btn {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 text-base font-semibold transition-colors;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 text-base font-semibold transition-colors;
   }
   .btn-primary {
     @apply bg-primary text-primary-foreground hover:bg-[hsl(220_100%_43%)];

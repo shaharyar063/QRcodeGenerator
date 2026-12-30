@@ -5,7 +5,8 @@ export interface QRField {
   label: string;
   type?: "text" | "url" | "email" | "tel" | "password" | "textarea" | "select" | "checkbox" | "datetime-local";
   placeholder?: string;
-  hint?: string;
+  /** Tucked behind "More options" to keep the form short. */
+  more?: boolean;
   required?: boolean;
   /** Share a row with the next half-width field. */
   half?: boolean;
@@ -53,8 +54,7 @@ export const qrTypeFormConfig: Record<
         key: "url",
         label: "Website address",
         type: "url",
-        placeholder: "example.com",
-        hint: "Paste any link: a website, menu, video or social profile.",
+        placeholder: "Paste a link, like example.com",
         required: true,
       },
     ],
@@ -62,7 +62,7 @@ export const qrTypeFormConfig: Record<
   },
   wifi: {
     fields: [
-      { key: "ssid", label: "Network name", placeholder: "My Home WiFi", hint: "Exactly as it appears on your phone.", required: true },
+      { key: "ssid", label: "Network name", placeholder: "My Home WiFi", required: true },
       {
         key: "password",
         label: "Password",
@@ -72,6 +72,7 @@ export const qrTypeFormConfig: Record<
       },
       {
         key: "security",
+        more: true,
         label: "Security",
         type: "select",
         options: [
@@ -80,19 +81,19 @@ export const qrTypeFormConfig: Record<
           { value: "nopass", label: "No password" },
         ],
       },
-      { key: "hidden", label: "This network is hidden", type: "checkbox" },
+      { key: "hidden", more: true, label: "This network is hidden", type: "checkbox" },
     ],
     check: (data) =>
       requireText(data, "ssid", "Enter your network name.") ??
       (data.security === "nopass"
         ? null
-        : requireText(data, "password", "Enter the password, or choose “No password” below.")),
+        : requireText(data, "password", "Enter the password, or choose “No password” under More options.")),
   },
   email: {
     fields: [
       { key: "email", label: "Send to", type: "email", placeholder: "hello@example.com", required: true },
-      { key: "subject", label: "Subject", placeholder: "Question about my order" },
-      { key: "body", label: "Message", type: "textarea", placeholder: "Text that is already filled in" },
+      { key: "subject", more: true, label: "Subject", placeholder: "Question about my order" },
+      { key: "body", more: true, label: "Message", type: "textarea", placeholder: "Text that is already filled in" },
     ],
     check: checkEmail,
   },
@@ -103,7 +104,6 @@ export const qrTypeFormConfig: Record<
         label: "Phone number",
         type: "tel",
         placeholder: "+1 234 567 8900",
-        hint: "Include the country code so it works from anywhere.",
         required: true,
       },
     ],
@@ -111,7 +111,7 @@ export const qrTypeFormConfig: Record<
   },
   sms: {
     fields: [
-      { key: "phone", label: "Send to", type: "tel", placeholder: "+1 234 567 8900", hint: "Include the country code.", required: true },
+      { key: "phone", label: "Send to", type: "tel", placeholder: "+1 234 567 8900", required: true },
       { key: "message", label: "Message", type: "textarea", placeholder: "Text that is already filled in" },
     ],
     check: requirePhone,
@@ -122,10 +122,10 @@ export const qrTypeFormConfig: Record<
       { key: "lastName", label: "Last name", half: true },
       { key: "phone", label: "Phone", type: "tel", placeholder: "+1 234 567 8900", half: true },
       { key: "email", label: "Email", type: "email", placeholder: "name@example.com", half: true },
-      { key: "organization", label: "Company", half: true },
-      { key: "jobTitle", label: "Job title", half: true },
-      { key: "website", label: "Website", type: "url", placeholder: "example.com" },
-      { key: "address", label: "Address" },
+      { key: "organization", more: true, label: "Company", half: true },
+      { key: "jobTitle", more: true, label: "Job title", half: true },
+      { key: "website", more: true, label: "Website", type: "url", placeholder: "example.com" },
+      { key: "address", more: true, label: "Address" },
     ],
     check: (data) =>
       text(data, "lastName") ? null : requireText(data, "firstName", "Enter a name for the contact."),
@@ -137,7 +137,6 @@ export const qrTypeFormConfig: Record<
         label: "WhatsApp number",
         type: "tel",
         placeholder: "+1 234 567 8900",
-        hint: "WhatsApp needs the country code.",
         required: true,
       },
       { key: "message", label: "Message", type: "textarea", placeholder: "Text that is already filled in" },
@@ -151,7 +150,6 @@ export const qrTypeFormConfig: Record<
         label: "Your text",
         type: "textarea",
         placeholder: "Type anything",
-        hint: "Shows on the phone without internet. Shorter text scans faster.",
         required: true,
       },
     ],
@@ -168,10 +166,10 @@ export const qrTypeFormConfig: Record<
   event: {
     fields: [
       { key: "eventName", label: "Event name", placeholder: "Summer party", required: true },
-      { key: "startDate", label: "Starts", type: "datetime-local", required: true, half: true },
-      { key: "endDate", label: "Ends", type: "datetime-local", half: true },
-      { key: "location", label: "Place", placeholder: "12 Main Street" },
-      { key: "description", label: "Details", type: "textarea" },
+      { key: "startDate", label: "Starts", type: "datetime-local", required: true },
+      { key: "endDate", more: true, label: "Ends", type: "datetime-local" },
+      { key: "location", more: true, label: "Place", placeholder: "12 Main Street" },
+      { key: "description", more: true, label: "Details", type: "textarea" },
     ],
     check: (data) =>
       requireText(data, "eventName", "Enter the event name.") ??

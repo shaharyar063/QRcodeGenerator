@@ -1,25 +1,15 @@
-import { useEffect, type CSSProperties } from "react";
+import { useEffect } from "react";
 import { Link } from "wouter";
 import { FaqList } from "@/components/layout/FaqList";
-import DoodleQr from "@/components/qr/DoodleQr";
 import { QRGenerator } from "@/components/qr/QRGenerator";
 import { faqData } from "@/data/faq";
+import { artStyles } from "@/data/qr-art-styles";
 import { howToCreateSteps } from "@/data/how-to-create-steps";
 import { getQrTypePath, qrTypes } from "@/data/qr-types";
 import { useSEO } from "@/hooks/useSEO";
+import { pickArtStyle } from "@/lib/pick-style";
 import { scrollToHash } from "@/lib/scroll";
 import { SITE_NAME, SITE_ORIGIN } from "@/lib/site";
-
-const doodleQrTheme = {
-  "--dq-accent": "hsl(var(--primary))",
-  "--dq-on-accent": "hsl(var(--primary-foreground))",
-  "--dq-bg": "hsl(var(--card))",
-  "--dq-soft": "hsl(var(--secondary))",
-  "--dq-line": "hsl(var(--border))",
-  "--dq-text": "hsl(var(--foreground))",
-  "--dq-muted": "hsl(var(--muted-foreground))",
-  "--dq-stage": "hsl(var(--secondary))",
-} as CSSProperties;
 
 const reasons = [
   {
@@ -88,31 +78,44 @@ export default function HomePage() {
 
   return (
     <>
-      <section id="create-qr" className="bg-gradient-to-b from-accent to-background pt-8 pb-14 sm:pt-12 sm:pb-20">
+      <section id="create-qr" className="bg-gradient-to-b from-accent to-background pt-3 pb-10 sm:pt-6 sm:pb-16">
         <div className="container">
-          <div className="mb-6 sm:mb-8 sm:text-center">
+          <div className="mb-3 sm:mb-5 sm:text-center">
             <h1 className="heading-page">Free QR Code Generator</h1>
-            <p className="mt-3 text-lg text-muted-foreground sm:mx-auto sm:max-w-2xl">
-              Make a QR code for a link, WiFi, contact card, WhatsApp and more. No account, no watermark, and it never expires.
+            <p className="mt-0.5 text-sm text-muted-foreground sm:mt-1 sm:text-base">
+              No account. No watermark. Never expires.
             </p>
           </div>
           <QRGenerator />
         </div>
       </section>
 
-      <section id="handwritten-qr" className="bg-foreground py-14 text-background sm:py-20">
+      <section id="handwritten-qr" className="border-t py-10 sm:py-20">
         <div className="container">
           <h2 className="heading-section">Handwritten QR Code Generator</h2>
-          <p className="mt-3 mb-8 max-w-2xl text-lg text-background/80">
-            Write a message and turn the writing itself into a working QR code. Add your link, type a few words, and download the picture. You can also trace your own, or pick paint, critters, icons or scribble.
+          <p className="mt-2 max-w-2xl text-base text-muted-foreground sm:text-lg">
+            Turn your own message into a working QR code, or have it painted, scribbled or built from critters. Pick a style to try it.
           </p>
-          <div className="mx-auto max-w-[1000px] text-foreground" style={doodleQrTheme}>
-            <DoodleQr />
-          </div>
+          <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {artStyles.map((style) => (
+              <li key={style.id}>
+                <button
+                  type="button"
+                  onClick={() => pickArtStyle(style.id)}
+                  data-testid={`button-try-${style.id}`}
+                  className="flex h-full w-full flex-col rounded-xl border p-3 text-left transition-colors hover:border-primary"
+                >
+                  <img src={style.image} alt="" width={228} height={228} loading="lazy" className="w-full rounded-md" />
+                  <span className="mt-2 text-base font-bold">{style.label}</span>
+                  <span className="text-sm text-muted-foreground">{style.about}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      <section className="py-14 sm:py-20">
+      <section className="py-10 sm:py-20">
         <div className="container">
           <h2 className="heading-section">How to create a free QR code in 3 simple steps</h2>
           <ol className="mt-8 grid gap-8 md:grid-cols-3">
@@ -128,7 +131,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="border-t bg-muted py-14 sm:py-20">
+      <section className="border-t bg-muted py-10 sm:py-20">
         <div className="container">
           <h2 className="heading-section">10 QR Code Types — All Free</h2>
           <ul className="mt-6 grid gap-x-8 sm:grid-cols-2">
@@ -151,7 +154,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="border-t py-14 sm:py-20">
+      <section className="border-t py-10 sm:py-20">
         <div className="container">
           <h2 className="heading-section">Why Use Our QR Code Generator?</h2>
           <p className="mt-3 max-w-2xl text-lg text-muted-foreground">
@@ -168,7 +171,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="border-t bg-muted py-14 sm:py-20">
+      <section className="border-t bg-muted py-10 sm:py-20">
         <div className="container grid gap-6 lg:grid-cols-[1fr_2fr]">
           <h2 className="heading-section">About QR Codes</h2>
           <div className="max-w-prose space-y-4 text-base leading-relaxed text-muted-foreground">
@@ -188,7 +191,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="border-t py-14 sm:py-20">
+      <section className="border-t py-10 sm:py-20">
         <div className="container grid gap-6 lg:grid-cols-[1fr_2fr]">
           <div>
             <h2 className="heading-section">Frequently Asked Questions</h2>
