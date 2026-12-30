@@ -1,4 +1,6 @@
+import type { CSSProperties } from "react";
 import { QRGenerator } from "@/components/qr/QRGenerator";
+import DoodleQr from "@/components/qr/DoodleQr";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { ShieldCheck, Zap, Download, Paintbrush, Users, Globe, Lock } from "lucide-react";
@@ -8,6 +10,17 @@ import { HowToCreateSection } from "@/components/home/HowToCreateSection";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useSEO } from "@/hooks/useSEO";
 import { SITE_NAME, SITE_ORIGIN } from "@/lib/site";
+
+const doodleQrTheme = {
+  "--dq-accent": "hsl(var(--primary))",
+  "--dq-on-accent": "hsl(var(--primary-foreground))",
+  "--dq-bg": "hsl(var(--card))",
+  "--dq-soft": "hsl(var(--muted))",
+  "--dq-line": "hsl(var(--border))",
+  "--dq-text": "hsl(var(--foreground))",
+  "--dq-muted": "hsl(var(--muted-foreground))",
+  "--dq-stage": "hsl(var(--muted))",
+} as CSSProperties;
 
 export default function HomePage() {
   useSEO({
@@ -64,6 +77,22 @@ export default function HomePage() {
 
         <div className="container mx-auto px-0 md:px-4">
           <QRGenerator />
+        </div>
+      </section>
+
+      {/* Handwritten QR tool */}
+      <section id="handwritten-qr" className="py-14 bg-background border-t scroll-mt-20">
+        <div className="container mx-auto px-4 max-w-5xl">
+          <div className="text-center mb-8">
+            <h2 className="text-2xl md:text-3xl font-bold mb-2">Handwritten QR Code Generator</h2>
+            <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
+              Write a message and turn the writing itself into a working QR code. Add your link, type a few words, and download the picture. You can also trace your own, or pick paint, critters, icons or scribble.
+            </p>
+          </div>
+
+          <div style={doodleQrTheme}>
+            <DoodleQr />
+          </div>
         </div>
       </section>
 
