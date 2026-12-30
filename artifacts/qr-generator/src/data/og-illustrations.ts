@@ -50,7 +50,7 @@ const staticPages: OgIllustrationSpec[] = [
     id: "privacy",
     filename: "og-privacy",
     title: "Privacy Policy",
-    subtitle: "No data collected — client-side only",
+    subtitle: "Your QR codes stay on your device",
     variant: "privacy",
     forPage: "/privacy-policy",
   },

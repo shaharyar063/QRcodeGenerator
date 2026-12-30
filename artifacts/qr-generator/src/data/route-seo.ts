@@ -42,9 +42,9 @@ const staticRoutes: RouteSeoMeta[] = [
   },
   {
     path: "/privacy-policy",
-    title: `Privacy Policy | ${SITE_NAME} — No Data Collected, No Tracking`,
+    title: `Privacy Policy | ${SITE_NAME} — Your QR Codes Stay on Your Device`,
     h1: "Privacy Policy",
-    description: `${SITE_NAME} runs entirely in your browser. We do not collect, store, or sell your personal data. Your QR code content never leaves your device.`,
+    description: `${SITE_NAME} runs entirely in your browser. Your QR code content never leaves your device. We count visits with cookie-free analytics and never sell personal data.`,
     ogImage: "og-privacy",
   },
   {

@@ -5,9 +5,9 @@ import { SITE_DOMAIN, SITE_EMAIL, SITE_NAME } from "@/lib/site";
 
 export default function PrivacyPage() {
   useSEO({
-    title: `Privacy Policy | ${SITE_NAME} — No Data Collected, No Tracking`,
+    title: `Privacy Policy | ${SITE_NAME} — Your QR Codes Stay on Your Device`,
     description:
-      `${SITE_NAME} runs entirely in your browser. We do not collect, store, or sell your personal data. Your QR code content never leaves your device.`,
+      `${SITE_NAME} runs entirely in your browser. Your QR code content never leaves your device. We count visits with cookie-free analytics and never sell personal data.`,
     canonicalPath: "/privacy-policy",
     ogImage: "og-privacy",
   });
@@ -15,7 +15,7 @@ export default function PrivacyPage() {
   return (
     <>
       <PageHeader title="Privacy Policy" narrow>
-        <p>Last updated: May 30, 2026</p>
+        <p>Last updated: December 30, 2026</p>
       </PageHeader>
       <div className="container pb-16 sm:pb-20">
         <div className="prose prose-lg mx-auto max-w-3xl border-t pt-8 text-foreground prose-headings:text-foreground prose-strong:text-foreground prose-a:text-accent-foreground">
@@ -26,9 +26,10 @@ export default function PrivacyPage() {
 
           <h2>The short version</h2>
           <ul>
-            <li>We do <strong>not</strong> collect, store, or sell your personal data on our servers.</li>
+            <li>We do <strong>not</strong> store or sell your personal data.</li>
             <li>QR codes are generated <strong>entirely in your browser</strong>. The text, URLs, WiFi details, contact info, or other content you enter is <strong>never sent to us</strong>.</li>
-            <li>We do <strong>not</strong> use analytics, tracking pixels, or advertising networks on this site.</li>
+            <li>We use <strong>Cloudflare Web Analytics</strong> to count visits and measure page speed. It does not use cookies.</li>
+            <li>We do <strong>not</strong> use advertising networks or advertising pixels on this site.</li>
             <li>We do <strong>not</strong> require an account, email address, or sign-up to use the generator.</li>
           </ul>
 
@@ -52,7 +53,7 @@ export default function PrivacyPage() {
             <li>Generated QR code images or download history</li>
             <li>Payment information (the service is free; we do not process payments)</li>
             <li>Account credentials (no accounts are offered)</li>
-            <li>Analytics or behavioral profiles about how you use the site</li>
+            <li>Profiles of individual visitors</li>
           </ul>
 
           <h2>3. Information stored on your device only</h2>
@@ -62,7 +63,7 @@ export default function PrivacyPage() {
           </p>
           <ul>
             <li>Your last selected QR code type</li>
-            <li>Visual customization settings (colors, styles, and similar design options)</li>
+            <li>Visual customization settings (colors, styles, your logo if you add one, and similar design options)</li>
           </ul>
           <p>
             This information stays on your device. We do not receive it, and it is not transmitted to our servers.
@@ -76,7 +77,16 @@ export default function PrivacyPage() {
             any technical data related to this site, it is limited to standard local storage as described above.
           </p>
 
-          <h2>5. Third-party services</h2>
+          <h2>5. Analytics and third-party services</h2>
+          <p>
+            We use Cloudflare Web Analytics to see how many people visit and how quickly pages load. When you open a
+            page, a small script from Cloudflare sends it basic information, such as the page address, the page that
+            linked you here, your browser and device type, your country, and loading times. It does not use cookies or
+            local storage, and it does not include anything you type into the generator. See{" "}
+            <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">
+              Cloudflare&apos;s Privacy Policy
+            </a>.
+          </p>
           <p>
             The fonts on this site are served from our own website, not from an outside font service.
           </p>

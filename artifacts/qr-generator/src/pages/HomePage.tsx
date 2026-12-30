@@ -27,7 +27,7 @@ const reasons = [
     text: "Every feature is free. No \"Pro\" badge blocking SVG downloads. No subscription. No credit card. We mean it.",
   },
   {
-    title: "Privacy-First, No Tracking",
+    title: "Privacy-First, No Scan Tracking",
     text: "Static QR codes encode data directly — no redirect server, no scan tracking, no third-party dependency. Your data stays yours.",
   },
   {
