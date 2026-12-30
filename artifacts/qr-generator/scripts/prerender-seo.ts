@@ -9,6 +9,7 @@ import {
 } from "../src/data/route-seo.ts";
 import { buildStaticSeoShellHtml } from "../src/data/static-seo-nav.ts";
 import { OG_CARD_HEIGHT, OG_CARD_WIDTH } from "../src/data/og-illustrations.ts";
+import { SITE_NAME } from "../src/lib/site.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.resolve(__dirname, "../dist");
@@ -96,6 +97,23 @@ async function writeRouteHtml(template: string, meta: RouteSeoMeta): Promise<voi
   await writeFile(outputPath, html, "utf8");
 }
 
+/**
+ * Cloudflare Pages serves 404.html with a real 404 status for unknown URLs and missing files.
+ * Without it, every missing file returns the home page with status 200.
+ */
+async function writeNotFoundHtml(template: string): Promise<void> {
+  let html = patchHtml(template, {
+    path: "/404",
+    title: `Page Not Found | ${SITE_NAME}`,
+    h1: "Page not found",
+    description: "This page does not exist. Return to the free QR code generator to create a QR code.",
+    ogImage: "og-404",
+  });
+  html = setMeta(html, "name", "robots", "noindex, follow");
+  html = html.replace(/\s*<link rel="canonical"[^>]*>/i, "");
+  await writeFile(path.join(distDir, "404.html"), html, "utf8");
+}
+
 async function main(): Promise<void> {
   const templatePath = path.join(distDir, "index.html");
   const template = await readFile(templatePath, "utf8");
@@ -104,6 +122,8 @@ async function main(): Promise<void> {
   for (const route of routes) {
     await writeRouteHtml(template, route);
   }
+
+  await writeNotFoundHtml(template);
 
   console.log(`Prerendered SEO HTML for ${routes.length} routes.`);
 }

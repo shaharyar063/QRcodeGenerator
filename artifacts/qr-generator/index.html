@@ -2,6 +2,43 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- If a site file fails to load (e.g. an old cached copy after an update), show a message, not a blank page. -->
+    <script>
+      (function () {
+        var failed = [];
+        // Re-download this page's files past the browser cache, then reload.
+        window.__recoverSite = function () {
+          var urls = failed.slice();
+          document.querySelectorAll('script[src^="/assets/"], link[href^="/assets/"]').forEach(function (el) {
+            urls.push(el.src || el.href);
+          });
+          performance.getEntriesByType("resource").forEach(function (entry) {
+            if (entry.name.indexOf(location.origin + "/assets/") === 0) urls.push(entry.name);
+          });
+          var reload = function () { location.reload(); };
+          setTimeout(reload, 5000);
+          Promise.all(urls.map(function (url) {
+            return fetch(url, { cache: "reload" }).catch(function () {});
+          })).then(reload);
+        };
+        window.addEventListener("error", function (event) {
+          var el = event.target;
+          if (!el || el.tagName !== "SCRIPT" || el.type !== "module") return;
+          failed.push(el.src);
+          var show = function () {
+            var root = document.getElementById("root");
+            if (!root || root.childNodes.length) return;
+            root.innerHTML =
+              '<div role="alert" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;font-family:system-ui,sans-serif">' +
+              '<div><h1 style="font-size:24px;margin:0 0 12px">This page did not load</h1>' +
+              '<p style="margin:0 0 16px;color:#555">Please refresh to get the latest version.</p>' +
+              '<button type="button" onclick="__recoverSite()" style="background:#171717;color:#fff;border:0;border-radius:6px;padding:10px 16px;font-size:14px;cursor:pointer">Refresh page</button></div></div>';
+          };
+          if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", show);
+          else show();
+        }, true);
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
     <title>Free QR Code Generator — Create QR Codes Instantly, No Signup</title>
     <meta name="description" content="Create free, custom QR codes for URLs, WiFi, vCards, WhatsApp, email & more. No signup required. Download high-quality PNG, SVG or JPEG in seconds. Codes never expire." />
